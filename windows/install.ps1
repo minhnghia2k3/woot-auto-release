@@ -1,0 +1,47 @@
+# install.ps1 — Install woot-bot on Windows
+# Run as Administrator: powershell -ExecutionPolicy Bypass -File install.ps1
+
+$ErrorActionPreference = "Stop"
+$InstallDir = "C:\woot-auto"
+$Repo = "minhnghia2k3/woot-auto-release"
+
+# Get latest release tag
+$Latest = (Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest").tag_name
+Write-Host "Installing woot-bot $Latest..."
+
+# Create install directory
+New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+
+# Download binary
+$Url = "https://github.com/$Repo/releases/download/$Latest/woot-bot-windows.exe"
+Invoke-WebRequest -Uri $Url -OutFile "$InstallDir\woot-bot.exe"
+Write-Host "Downloaded woot-bot.exe to $InstallDir"
+
+# Install Chrome if not present
+if (-not (Test-Path "C:\Program Files\Google\Chrome\Application\chrome.exe")) {
+    Write-Host "Installing Chrome..."
+    $ChromeUrl = "https://dl.google.com/chrome/install/latest/chrome_installer.exe"
+    Invoke-WebRequest -Uri $ChromeUrl -OutFile "$env:TEMP\chrome_installer.exe"
+    Start-Process "$env:TEMP\chrome_installer.exe" -Args "/silent /install" -Wait
+    Remove-Item "$env:TEMP\chrome_installer.exe"
+    Write-Host "Chrome installed."
+} else {
+    Write-Host "Chrome already installed."
+}
+
+# Create .env template if not exists
+if (-not (Test-Path "$InstallDir\.env")) {
+    @"
+DISCORD_TOKEN=
+DISCORD_CHANNEL_ID=
+DISCORD_WEBHOOK=
+HEADLESS=true
+MAX_PARALLEL=10
+DB_PATH=woot.db
+"@ | Out-File -FilePath "$InstallDir\.env" -Encoding UTF8
+    Write-Host "Created .env template — edit $InstallDir\.env with your values."
+}
+
+Write-Host "`nDone! To run:"
+Write-Host "  cd $InstallDir"
+Write-Host "  .\woot-bot.exe"
