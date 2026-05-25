@@ -18,7 +18,8 @@ Invoke-WebRequest -Uri $Url -OutFile "$InstallDir\woot-bot.exe"
 Write-Host "Downloaded woot-bot.exe to $InstallDir"
 
 # Install Chrome if not present
-if (-not (Test-Path "C:\Program Files\Google\Chrome\Application\chrome.exe")) {
+$ChromePath = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+if (-not (Test-Path $ChromePath)) {
     Write-Host "Installing Chrome..."
     $ChromeUrl = "https://dl.google.com/chrome/install/latest/chrome_installer.exe"
     Invoke-WebRequest -Uri $ChromeUrl -OutFile "$env:TEMP\chrome_installer.exe"
@@ -30,18 +31,21 @@ if (-not (Test-Path "C:\Program Files\Google\Chrome\Application\chrome.exe")) {
 }
 
 # Create .env template if not exists
-if (-not (Test-Path "$InstallDir\.env")) {
-    @"
-DISCORD_TOKEN=
-DISCORD_CHANNEL_ID=
-DISCORD_WEBHOOK=
-HEADLESS=true
-MAX_PARALLEL=10
-DB_PATH=woot.db
-"@ | Out-File -FilePath "$InstallDir\.env" -Encoding UTF8
-    Write-Host "Created .env template — edit $InstallDir\.env with your values."
+$EnvFile = "$InstallDir\.env"
+if (-not (Test-Path $EnvFile)) {
+    $EnvContent = @(
+        "DISCORD_TOKEN=",
+        "DISCORD_CHANNEL_ID=",
+        "DISCORD_WEBHOOK=",
+        "HEADLESS=false",
+        "MAX_PARALLEL=10",
+        "DB_PATH=woot.db"
+    )
+    $EnvContent | Out-File -FilePath $EnvFile -Encoding UTF8
+    Write-Host "Created .env template at $EnvFile"
 }
 
-Write-Host "`nDone! To run:"
+Write-Host ""
+Write-Host "Done! To run:"
 Write-Host "  cd $InstallDir"
 Write-Host "  .\woot-bot.exe"
